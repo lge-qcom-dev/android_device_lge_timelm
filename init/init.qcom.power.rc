@@ -33,6 +33,12 @@ on property:init.svc.recovery=running
     trigger enable-low-power
 
 on property:sys.boot_completed=1
+    trigger boot-complete
+
+on charger
+    trigger boot-complete
+
+on boot-complete
     # Enable ZRAM on boot_complete
     swapon_all /vendor/etc/fstab.timelm
     write /proc/sys/vm/swappiness 60
@@ -40,8 +46,15 @@ on property:sys.boot_completed=1
     trigger enable-low-power
 
     # Runtime fs tuning
+    write /sys/block/sda/queue/read_ahead_kb 128
     write /sys/block/sda/queue/nr_requests 128
     write /sys/block/sda/queue/iostats 1
+    write /sys/block/sdf/queue/read_ahead_kb 128
+    write /sys/block/sdf/queue/nr_requests 128
+    write /sys/block/sdf/queue/iostats 1
+    write /sys/block/dm-0/queue/read_ahead_kb 512
+    write /sys/block/dm-1/queue/read_ahead_kb 512
+    write /sys/block/dm-2/queue/read_ahead_kb 512
 
     # Block layer tuning: discard chunk size up to 128MB
     # Otherwise, contiguous discards can be merged
@@ -50,13 +63,99 @@ on property:sys.boot_completed=1
     # Back to default VM settings
     write /proc/sys/vm/dirty_expire_centisecs 3000
     write /proc/sys/vm/dirty_background_ratio 10
+    write /proc/sys/vm/watermark_scale_factor 1
+    write /proc/sys/vm/page-cluster 0
+
+    # Core control parameters
+    write /sys/devices/system/cpu/cpu0/core_ctl/enable 0
+    write /sys/devices/system/cpu/cpu4/core_ctl/min_cpus 2
+    write /sys/devices/system/cpu/cpu4/core_ctl/busy_up_thres 60
+    write /sys/devices/system/cpu/cpu4/core_ctl/busy_down_thres 30
+    write /sys/devices/system/cpu/cpu4/core_ctl/offline_delay_ms 100
+    write /sys/devices/system/cpu/cpu4/core_ctl/task_thres 3
+    write /sys/devices/system/cpu/cpu7/core_ctl/min_cpus 0
+    write /sys/devices/system/cpu/cpu7/core_ctl/busy_up_thres 60
+    write /sys/devices/system/cpu/cpu7/core_ctl/busy_down_thres 30
+    write /sys/devices/system/cpu/cpu7/core_ctl/offline_delay_ms 100
+    write /sys/devices/system/cpu/cpu7/core_ctl/task_thres 1
+    write /sys/devices/system/cpu/cpu7/core_ctl/nr_prev_assist_thresh 1
+
+    # Scheduler tuning
+    write /proc/sys/kernel/sched_upmigrate "95 95"
+    write /proc/sys/kernel/sched_downmigrate "85 85"
+    write /proc/sys/kernel/sched_group_upmigrate 100
+    write /proc/sys/kernel/sched_group_downmigrate 85
+    write /proc/sys/kernel/sched_walt_rotate_big_tasks 1
+    write /proc/sys/kernel/sched_coloc_downmigrate_ns 400000000
+    write /proc/sys/kernel/sched_boost 0
 
     # Setup runtime cpusets
     write /dev/cpuset/top-app/cpus 0-7
     write /dev/cpuset/foreground/cpus 0-3,5-6
-    write /dev/cpuset/background/cpus 0-1
+    write /dev/cpuset/background/cpus 0-3
     write /dev/cpuset/system-background/cpus 0-3
     write /dev/cpuset/restricted/cpus 0-3
+
+    # Configure silver cluster governor
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy0/schedutil/down_rate_limit_us 0
+    write /sys/devices/system/cpu/cpufreq/policy0/schedutil/up_rate_limit_us 0
+    write /sys/devices/system/cpu/cpufreq/policy0/schedutil/hispeed_freq 1228800
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq 691200
+    write /sys/devices/system/cpu/cpufreq/policy0/schedutil/pl 1
+
+    # Configure gold cluster governor
+    write /sys/devices/system/cpu/cpufreq/policy4/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy4/schedutil/down_rate_limit_us 0
+    write /sys/devices/system/cpu/cpufreq/policy4/schedutil/up_rate_limit_us 0
+    write /sys/devices/system/cpu/cpufreq/policy4/schedutil/hispeed_freq 1574400
+    write /sys/devices/system/cpu/cpufreq/policy4/schedutil/pl 1
+
+    # Configure gold+ cluster governor
+    write /sys/devices/system/cpu/cpufreq/policy7/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpufreq/policy7/schedutil/down_rate_limit_us 0
+    write /sys/devices/system/cpu/cpufreq/policy7/schedutil/up_rate_limit_us 0
+    write /sys/devices/system/cpu/cpufreq/policy7/schedutil/hispeed_freq 1612800
+    write /sys/devices/system/cpu/cpufreq/policy7/schedutil/pl 1
+
+    # Configure input boost
+    write /sys/devices/system/cpu/cpu_boost/input_boost_freq "0:1785600 4:1056000 7:1056000"
+    write /sys/devices/system/cpu/cpu_boost/sub_boost_freq "0:1785600 4:940800 7:940800"
+    write /sys/devices/system/cpu/cpu_boost/input_boost_ms 80
+
+    # Enable bus DCVS
+    write /sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/governor bw_hwmon
+    write /sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/polling_interval 40
+    write /sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/bw_hwmon/mbps_zones "4577 7110 9155 12298 14236 15258"
+    write /sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/bw_hwmon/sample_ms 4
+    write /sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/bw_hwmon/io_percent 50
+    write /sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/bw_hwmon/hist_memory 20
+    write /sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/bw_hwmon/hyst_length 10
+    write /sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/bw_hwmon/down_thres 30
+    write /sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/bw_hwmon/guard_band_mbps 0
+    write /sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/bw_hwmon/up_scale 250
+    write /sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/bw_hwmon/idle_mbps 1600
+    write /sys/class/devfreq/soc:qcom,cpu-cpu-llcc-bw/max_freq 14236
+
+    write /sys/class/devfreq/soc:qcom,cpu-llcc-ddr-bw/governor bw_hwmon
+    write /sys/class/devfreq/soc:qcom,cpu-llcc-ddr-bw/polling_interval 40
+    write /sys/class/devfreq/soc:qcom,cpu-llcc-ddr-bw/bw_hwmon/mbps_zones "1720 2086 2929 3879 5931 6881 7980 10437"
+    write /sys/class/devfreq/soc:qcom,cpu-llcc-ddr-bw/bw_hwmon/sample_ms 4
+    write /sys/class/devfreq/soc:qcom,cpu-llcc-ddr-bw/bw_hwmon/io_percent 80
+    write /sys/class/devfreq/soc:qcom,cpu-llcc-ddr-bw/bw_hwmon/hist_memory 20
+    write /sys/class/devfreq/soc:qcom,cpu-llcc-ddr-bw/bw_hwmon/hyst_length 10
+    write /sys/class/devfreq/soc:qcom,cpu-llcc-ddr-bw/bw_hwmon/down_thres 30
+    write /sys/class/devfreq/soc:qcom,cpu-llcc-ddr-bw/bw_hwmon/guard_band_mbps 0
+    write /sys/class/devfreq/soc:qcom,cpu-llcc-ddr-bw/bw_hwmon/up_scale 250
+    write /sys/class/devfreq/soc:qcom,cpu-llcc-ddr-bw/bw_hwmon/idle_mbps 1600
+    write /sys/class/devfreq/soc:qcom,cpu-llcc-ddr-bw/max_freq 6881
+
+    setprop vendor.dcvs.prop 0
+    setprop vendor.dcvs.prop 1
+    write /sys/module/lpm_levels/parameters/sleep_disabled N
+    write /sys/module/vmpressure/parameters/allocstall_threshold 0
+    write /sys/module/lowmemorykiller/parameters/oom_reaper 1
+    write /sys/module/process_reclaim/parameters/enable_process_reclaim 0
 
     # Setup runtime blkio
     # value for group_idle is us
@@ -66,6 +165,8 @@ on property:sys.boot_completed=1
     write /dev/blkio/background/blkio.group_idle 0
 
 on early-init
+    write /proc/sys/kernel/sched_boost 1
+
     # configure governor settings
     write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor schedutil
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/up_rate_limit_us 500
@@ -86,6 +187,14 @@ on init
     write /sys/block/zram0/comp_algorithm lz4
     write /proc/sys/vm/page-cluster 0
 
+    write /dev/stune/foreground/schedtune.sched_boost_no_override 1
+    write /dev/stune/top-app/schedtune.sched_boost_no_override 1
+    write /dev/stune/schedtune.colocate 0
+    write /dev/stune/background/schedtune.colocate 0
+    write /dev/stune/system-background/schedtune.colocate 0
+    write /dev/stune/foreground/schedtune.colocate 0
+    write /dev/stune/top-app/schedtune.colocate 1
+
     # Boot time cpuset and stune
     write /dev/cpuset/top-app/cpus 0-7
     write /dev/cpuset/foreground/cpus 0-7
@@ -98,6 +207,9 @@ on init
     write /sys/block/sda/queue/scheduler cfq
     write /sys/block/sda/queue/iosched/slice_idle 0
     write /sys/block/sda/queue/nr_requests 256
+    write /sys/block/dm-0/queue/read_ahead_kb 2048
+    write /sys/block/dm-1/queue/read_ahead_kb 2048
+    write /sys/block/dm-2/queue/read_ahead_kb 2048
 
     # Disable powersaving
     write /sys/module/lpm_levels/parameters/sleep_disabled 1
