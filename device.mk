@@ -71,10 +71,12 @@ PRODUCT_PACKAGES += \
     android.hardware.audio@6.0-impl \
     android.hardware.bluetooth.audio-impl \
     android.hardware.soundtrigger@2.3-impl \
+    audio_amplifier.lge \
     audio.bluetooth.default \
-    audio.primary.default \
+    audio.primary.kona \
     audio.r_submix.default \
     audio.usbv2.default \
+    liba2dpoffload \
     libbatterylistener \
     libbundlewrapper \
     libcirrusspkrprot \
@@ -92,6 +94,7 @@ PRODUCT_PACKAGES += \
     libreverbwrapper \
     libsndmonitor \
     libspkrprot \
+    libssrec \
     libvisualizer \
     libvolumelistener \
     sound_trigger.primary.kona \
@@ -125,6 +128,11 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     QuadDACPanel \
     vendor.lge.hardware.dac-service
+
+$(call soong_config_set_bool,lge_audio_amplifier,audio_feature_enabled_ext_amplifier,true)
+$(call soong_config_set_bool,lge_audio_amplifier,board_lge_has_hifi_quad_dac,true)
+$(call soong_config_set_bool,lge_audio_amplifier,board_lge_has_ext_amplifier,true)
+$(call soong_config_set,lge_audio_amplifier,target_dac_plugin_include_dir,$(LOCAL_PATH)/include)
 
 # Display
 PRODUCT_PACKAGES += \
