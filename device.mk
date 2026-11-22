@@ -127,7 +127,7 @@ PRODUCT_PACKAGES += \
 # DAC
 PRODUCT_PACKAGES += \
     QuadDACPanel \
-    vendor.lge.hardware.audio.dac.control@2.0-service.proprietary
+    vendor.lge.hardware.dac-service
 
 $(call soong_config_set_bool,lge_audio_amplifier,audio_feature_enabled_ext_amplifier,true)
 $(call soong_config_set_bool,lge_audio_amplifier,board_lge_has_hifi_quad_dac,true)
