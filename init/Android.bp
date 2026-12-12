@@ -3,19 +3,6 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 
-cc_library_static {
-    name: "libinit_lge_kona",
-    recovery_available: true,
-    srcs: ["init_lge_kona.cpp"],
-    include_dirs: [
-        "system/libbase/include",
-        "system/core/init"
-    ],
-    shared_libs: [
-        "libbase",
-    ]
-}
-
 // fstab
 prebuilt_etc {
 	name: "fstab.timelm",

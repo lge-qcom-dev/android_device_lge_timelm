@@ -169,7 +169,7 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/privapp-permissions-hotword.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/privapp-permissions-hotword.xml
 
 # Init
-$(call soong_config_set,libinit,vendor_init_lib,//$(LOCAL_PATH):libinit_lge_kona)
+$(call soong_config_set,libinit,vendor_init_lib,//$(LOCAL_PATH):libinit_timelm)
 
 # ION
 $(call soong_config_set_bool,libion,legacy_impl,true)
