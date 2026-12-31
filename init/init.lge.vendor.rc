@@ -106,8 +106,6 @@ on post-fs-data
     restorecon_recursive /data/preload
     restorecon /mnt/vendor/power
     restorecon_recursive /mnt/vendor/power
-    restorecon /mnt/vendor/absolute
-    restorecon_recursive /mnt/vendor/absolute
     restorecon /mnt/vendor/qni
     restorecon_recursive /mnt/vendor/qni
     restorecon /mnt/vendor/power

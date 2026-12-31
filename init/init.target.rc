@@ -59,10 +59,6 @@ on fs
     restorecon_recursive /mnt/vendor/persist
     mkdir /mnt/vendor/persist/data 0700 system system
 
-    chown system system /mnt/vendor/absolute
-    chmod 0750 /mnt/vendor/absolute
-    restorecon_recursive /mnt/vendor/absolute
-
     chown system system /mnt/vendor/persist-lg
     chmod 0771 /mnt/vendor/persist-lg
     restorecon_recursive /mnt/vendor/persist-lg
